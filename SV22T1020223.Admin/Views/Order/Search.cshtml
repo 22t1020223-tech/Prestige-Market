@@ -1,0 +1,88 @@
+﻿@model SV22T1020223.Models.Common.PagedResult<SV22T1020223.Models.Sales.OrderViewInfo>
+@using SV22T1020223.Models.Sales
+@{
+    Layout = null;
+}
+
+@if (Model == null || Model.RowCount == 0)
+{
+    <div class="alert alert-info">
+        Không tìm thấy đơn hàng phù hợp.
+    </div>
+}
+else
+{
+    <div class="mb-2 text-muted">
+        Danh sách có <strong>@Model.RowCount</strong> đơn hàng
+    </div>
+
+    <div class="card">
+        <div class="card-body p-1">
+            <table class="table table-bordered table-hover mb-0 align-middle">
+                <thead class="table-secondary">
+                    <tr>
+                        <th>Ngày đặt hàng</th>
+                        <th>Tên khách hàng</th>
+                        <th>Điện thoại</th>
+                        <th>Trạng thái</th>
+                        <th>Giao đến</th>
+                        <th class="text-center" style="width:40px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.DataItems)
+                    {
+                        <tr>
+                            <td>@item.OrderTime.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.CustomerName) ? "-" : item.CustomerName)</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.CustomerPhone) ? "-" : item.CustomerPhone)</td>
+                            <td>
+                                @{
+                                    var badgeClass = item.Status switch
+                                    {
+                                        OrderStatusEnum.New => "warning",
+                                        OrderStatusEnum.Accepted => "success",
+                                        OrderStatusEnum.Shipping => "info",
+                                        OrderStatusEnum.Completed => "primary",
+                                        OrderStatusEnum.Cancelled => "danger",
+                                        OrderStatusEnum.Rejected => "danger",
+                                        _ => "secondary"
+                                    };
+                                }
+                                <span class="badge bg-@badgeClass">@item.Status.GetDescription()</span>
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(item.DeliveryProvince) ? "-" : item.DeliveryProvince)</td>
+                            <td class="text-center text-nowrap">
+                                <a href="~/Order/Detail/@item.OrderID" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-receipt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer">
+            <ul class="pagination justify-content-center mb-0">
+                @foreach (var p in Model.GetDisplayPages())
+                {
+                    if (p.IsEllipsis)
+                    {
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    }
+                    else if (p.IsCurrent)
+                    {
+                        <li class="page-item active"><span class="page-link">@p.Page</span></li>
+                    }
+                    else
+                    {
+                        <li class="page-item">
+                            <a class="page-link" href="javascript:;" onclick="paginationSearch(event, document.getElementById('formSearch'), @p.Page)">@p.Page</a>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    </div>
+}

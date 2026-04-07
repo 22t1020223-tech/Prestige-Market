@@ -1,0 +1,302 @@
+﻿@model SV22T1020223.Models.Sales.OrderViewInfo
+@using SV22T1020223.Models.Sales
+@{
+    ViewBag.Title = "Chi tiết đơn hàng";
+    var details = ViewBag.OrderDetails as List<OrderDetailViewInfo> ?? new List<OrderDetailViewInfo>();
+    var totalAmount = details.Sum(d => d.Quantity * d.SalePrice);
+    string statusBadge = Model.Status switch
+    {
+        OrderStatusEnum.New => "warning",
+        OrderStatusEnum.Accepted => "primary",
+        OrderStatusEnum.Shipping => "info",
+        OrderStatusEnum.Completed => "success",
+        OrderStatusEnum.Cancelled => "danger",
+        OrderStatusEnum.Rejected => "danger",
+        _ => "secondary"
+    };
+    bool canAccept = Model.Status == OrderStatusEnum.New;
+    bool canShip = Model.Status == OrderStatusEnum.Accepted;
+    bool canFinish = Model.Status == OrderStatusEnum.Shipping;
+    bool canReject = Model.Status == OrderStatusEnum.New;
+    bool canCancel = Model.Status == OrderStatusEnum.New || Model.Status == OrderStatusEnum.Accepted;
+    bool canDelete = Model.Status == OrderStatusEnum.New;
+    bool hasAction = canAccept || canShip || canFinish || canReject || canCancel;
+}
+
+@section PageToolBar {
+    @if (hasAction)
+    {
+        <div class="btn-group">
+            <button type="button"
+                    class="btn btn-primary dropdown-toggle"
+                    data-bs-toggle="dropdown">
+                <i class="bi bi-gear me-1"></i>
+                Xử lý đơn hàng
+            </button>
+            <ul class="dropdown-menu">
+                @if (canAccept)
+                {
+                    <li><a class="dropdown-item open-modal" href="~/Order/Accept/@Model.OrderID">Duyệt đơn hàng</a></li>
+                }
+                @if (canShip)
+                {
+                    <li><a class="dropdown-item open-modal" href="~/Order/Shipping/@Model.OrderID">Chuyển giao hàng</a></li>
+                }
+                @if (canFinish)
+                {
+                    <li><a class="dropdown-item open-modal" href="~/Order/Finish/@Model.OrderID">Hoàn tất đơn hàng</a></li>
+                }
+                @if (canCancel || canReject)
+                {
+                    <li><hr class="dropdown-divider"></li>
+                }
+                @if (canCancel)
+                {
+                    <li><a class="dropdown-item text-danger open-modal" href="~/Order/Cancel/@Model.OrderID">Hủy đơn hàng</a></li>
+                }
+                @if (canReject)
+                {
+                    <li><a class="dropdown-item text-danger open-modal" href="~/Order/Reject/@Model.OrderID">Từ chối đơn hàng</a></li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (canDelete)
+    {
+        <a href="~/Order/Delete/@Model.OrderID"
+           class="btn btn-danger ms-1 open-modal">
+            <i class="bi bi-trash"></i>
+            Xóa
+        </a>
+    }
+
+    <a href="~/Order" class="btn btn-secondary ms-1">
+        <i class="bi bi-arrow-left"></i>
+        Quay lại
+    </a>
+}
+
+<div class="alert alert-@statusBadge d-flex align-items-center mb-3">
+    <i class="bi bi-check-circle-fill fs-4 me-2"></i>
+    <div>
+        <strong>Trạng thái đơn hàng:</strong>
+        @Model.Status.GetDescription()
+        @if (Model.AcceptTime.HasValue)
+        {
+            <span>lúc <b>@Model.AcceptTime.Value.ToString("dd/MM/yyyy HH:mm")</b></span>
+        }
+        else if (Model.OrderTime != default)
+        {
+            <span>lúc <b>@Model.OrderTime.ToString("dd/MM/yyyy HH:mm")</b></span>
+        }
+    </div>
+</div>
+
+<div class="card card-primary card-outline mb-3">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-receipt me-2"></i>
+            Thông tin đơn hàng
+        </h5>
+    </div>
+
+    <div class="card-body ps-4 pe-4">
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Mã đơn hàng</div>
+            <div class="col-md-3">@Model.OrderID</div>
+
+            <div class="col-md-3 fw-bold">Ngày lập</div>
+            <div class="col-md-3">@Model.OrderTime.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Nhân viên phụ trách</div>
+            <div class="col-md-3">@(string.IsNullOrWhiteSpace(Model.EmployeeName) ? "-" : Model.EmployeeName)</div>
+
+            <div class="col-md-3 fw-bold">Ngày nhận đơn</div>
+            <div class="col-md-3">@(Model.AcceptTime.HasValue ? Model.AcceptTime.Value.ToString("dd/MM/yyyy HH:mm") : "-")</div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 fw-bold">Địa chỉ giao hàng</div>
+            <div class="col-md-9">@(string.IsNullOrWhiteSpace(Model.DeliveryAddress) ? "-" : Model.DeliveryAddress)</div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-info card-outline mb-3">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-person me-2"></i>
+            Thông tin khách hàng
+        </h5>
+    </div>
+
+    <div class="card-body ps-4 pe-4">
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Khách hàng</div>
+            <div class="col-md-3">@(string.IsNullOrWhiteSpace(Model.CustomerName) ? "-" : Model.CustomerName)</div>
+
+            <div class="col-md-3 fw-bold">Tên giao dịch</div>
+            <div class="col-md-3">@(string.IsNullOrWhiteSpace(Model.CustomerContactName) ? "-" : Model.CustomerContactName)</div>
+        </div>
+
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Email</div>
+            <div class="col-md-9">@(string.IsNullOrWhiteSpace(Model.CustomerEmail) ? "-" : Model.CustomerEmail)</div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 fw-bold">Địa chỉ</div>
+            <div class="col-md-9">@(string.IsNullOrWhiteSpace(Model.CustomerAddress) ? "-" : Model.CustomerAddress)</div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-success card-outline mb-3">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-truck me-2"></i>
+            Thông tin vận chuyển
+        </h5>
+    </div>
+
+    <div class="card-body ps-4 pe-4">
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Người giao hàng</div>
+            <div class="col-md-3">@(string.IsNullOrWhiteSpace(Model.ShipperName) ? "-" : Model.ShipperName)</div>
+
+            <div class="col-md-3 fw-bold">Điện thoại</div>
+            <div class="col-md-3">@(string.IsNullOrWhiteSpace(Model.ShipperPhone) ? "-" : Model.ShipperPhone)</div>
+        </div>
+
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Tỉnh / Thành</div>
+            <div class="col-md-9">@(string.IsNullOrWhiteSpace(Model.DeliveryProvince) ? "-" : Model.DeliveryProvince)</div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-secondary card-outline">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-box-seam me-2"></i>
+            Danh sách mặt hàng
+        </h5>
+    </div>
+
+    <div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-secondary text-center">
+                <tr>
+                    <th>STT</th>
+                    <th>Tên hàng</th>
+                    <th>ĐVT</th>
+                    <th>Số lượng</th>
+                    <th>Đơn giá</th>
+                    <th>Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!details.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Chưa có mặt hàng trong đơn.</td>
+                    </tr>
+                }
+                else
+                {
+                    int index = 1;
+                    foreach (var item in details)
+                    {
+                        <tr>
+                            <td class="text-center">@index</td>
+                            <td>@item.ProductName</td>
+                            <td class="text-center">@(string.IsNullOrWhiteSpace(item.Unit) ? "-" : item.Unit)</td>
+                            <td class="text-center">@item.Quantity</td>
+                            <td class="text-end">@item.SalePrice.ToString("N0")</td>
+                            <td class="text-end">@(item.Quantity * item.SalePrice).ToString("N0")</td>
+                        </tr>
+                        index++;
+                    }
+                }
+            </tbody>
+            @if (details.Any())
+            {
+                <tfoot>
+                    <tr>
+                        <th colspan="5" class="text-end">Tổng cộng</th>
+                        <th class="text-end">@totalAmount.ToString("N0")</th>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card-body .row {
+            border-bottom: 1px dotted #646464;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function postOrderAction(url, body) {
+            return fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: body
+            }).then(r => r.json());
+        }
+
+        function handleOrderAction(result) {
+            if (result.code > 0 || result.Code > 0) {
+                alert(result.message || result.Message || "Thao tác thành công.");
+                window.location.reload();
+                return;
+            }
+            alert(result.message || result.Message || "Thao tác không thành công.");
+        }
+
+        function acceptOrder(orderID) {
+            postOrderAction('/Order/AcceptConfirmed', `id=${orderID}`)
+                .then(handleOrderAction)
+                .catch(() => alert('Không thể xử lý yêu cầu.'));
+        }
+
+        function shippingOrder(orderID) {
+            const shipperID = document.getElementById('shipperSelect')?.value || 0;
+            postOrderAction('/Order/ShippingConfirmed', `id=${orderID}&shipperID=${shipperID}`)
+                .then(handleOrderAction)
+                .catch(() => alert('Không thể xử lý yêu cầu.'));
+        }
+
+        function finishOrder(orderID) {
+            postOrderAction('/Order/FinishConfirmed', `id=${orderID}`)
+                .then(handleOrderAction)
+                .catch(() => alert('Không thể xử lý yêu cầu.'));
+        }
+
+        function rejectOrder(orderID) {
+            postOrderAction('/Order/RejectConfirmed', `id=${orderID}`)
+                .then(handleOrderAction)
+                .catch(() => alert('Không thể xử lý yêu cầu.'));
+        }
+
+        function cancelOrder(orderID) {
+            postOrderAction('/Order/CancelConfirmed', `id=${orderID}`)
+                .then(handleOrderAction)
+                .catch(() => alert('Không thể xử lý yêu cầu.'));
+        }
+
+        function deleteOrder(orderID) {
+            postOrderAction('/Order/DeleteConfirmed', `id=${orderID}`)
+                .then(handleOrderAction)
+                .catch(() => alert('Không thể xử lý yêu cầu.'));
+        }
+    </script>
+}

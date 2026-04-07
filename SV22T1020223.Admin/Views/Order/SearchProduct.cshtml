@@ -1,0 +1,85 @@
+@model SV22T1020223.Models.Common.PagedResult<SV22T1020223.Models.Catalog.Product>
+@{
+    Layout = null;
+}
+
+<div class="mb-2 text-muted">
+    Có <strong>@Model.RowCount</strong> mặt hàng phù hợp
+</div>
+
+<div class="card border-0">
+    <div class="card-body p-0">
+        @foreach (var item in Model.DataItems)
+        {
+            <form method="post" class="border rounded p-2 mb-2"
+                  asp-action="AddCartItem"
+                  asp-controller="Order"
+                  onsubmit="addCartItem(event, this)">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productID" value="@item.ProductID" />
+                <strong>@item.ProductName</strong>
+
+                <div class="row mt-2">
+                    <div class="col-4">
+                        <img src="~/images/products/@(string.IsNullOrEmpty(item.Photo) ? "nophoto.png" : item.Photo)"
+                             class="img-fluid border" style="max-height:100px" alt="" />
+                    </div>
+                    <div class="col-8">
+                        <div class="row g-2">
+                            <div class="col-7">
+                                <label class="form-label mb-0">Giá bán</label>
+                                <div class="form-control form-control-sm bg-light text-end">
+                                    @item.Price.ToString("N0")
+                                </div>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label mb-0">SL</label>
+                                <input type="number"
+                                       name="quantity"
+                                       min="1"
+                                       value="1"
+                                       class="form-control form-control-sm" />
+                            </div>
+                        </div>
+
+                        @if (item.IsSelling)
+                        {
+                            <button type="submit" class="btn btn-sm btn-primary mt-2 w-100">
+                                <i class="bi bi-cart-plus"></i>
+                                Thêm vào giỏ
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-secondary mt-2 w-100" disabled>Ngừng bán</button>
+                        }
+                    </div>
+                </div>
+            </form>
+        }
+    </div>
+
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer bg-transparent border-0 px-0">
+            <ul class="pagination justify-content-between mb-0">
+                <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                    <a class="page-link" href="javascript:;"
+                       onclick="paginationSearch(event, document.getElementById('formSearch'), @(Model.Page - 1))">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link">Trang @Model.Page / @Model.PageCount</span>
+                </li>
+                <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                    <a class="page-link" href="javascript:;"
+                       onclick="paginationSearch(event, document.getElementById('formSearch'), @(Model.Page + 1))">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    }
+</div>
+

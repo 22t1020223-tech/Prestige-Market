@@ -1,0 +1,62 @@
+@model OrderViewInfo
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng #" + Model.OrderID;
+    var details = ViewBag.Details as List<OrderDetailViewInfo> ?? new List<OrderDetailViewInfo>();
+    decimal sum = details.Sum(d => d.SalePrice * d.Quantity);
+    string StatusLabel(OrderStatusEnum s) => s switch
+    {
+        OrderStatusEnum.New => "Mới — chờ xử lý",
+        OrderStatusEnum.Accepted => "Đã duyệt",
+        OrderStatusEnum.Shipping => "Đang giao hàng",
+        OrderStatusEnum.Completed => "Hoàn thành",
+        OrderStatusEnum.Rejected => "Từ chối",
+        OrderStatusEnum.Cancelled => "Đã hủy",
+        _ => s.ToString()
+    };
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-action="Index">Đơn hàng</a></li>
+        <li class="breadcrumb-item active">#@Model.OrderID</li>
+    </ol>
+</nav>
+
+<h1 class="h4 mb-3">Đơn hàng #@Model.OrderID</h1>
+<p><span class="badge bg-primary">@StatusLabel(Model.Status)</span></p>
+<p class="small text-muted">Đặt lúc: @Model.OrderTime.ToString("dd/MM/yyyy HH:mm")</p>
+@if (!string.IsNullOrEmpty(Model.DeliveryAddress))
+{
+    <p><strong>Giao hàng:</strong> @Model.DeliveryAddress</p>
+}
+
+<h2 class="h6 mt-4">Mặt hàng</h2>
+<div class="table-responsive border rounded">
+    <table class="table mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Tên hàng</th>
+                <th class="text-end">Đơn giá</th>
+                <th class="text-end">SL</th>
+                <th class="text-end">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in details)
+            {
+                <tr>
+                    <td>@d.ProductName</td>
+                    <td class="text-end">@d.SalePrice.ToString("N0")</td>
+                    <td class="text-end">@d.Quantity</td>
+                    <td class="text-end">@((d.SalePrice * d.Quantity).ToString("N0"))</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th colspan="3" class="text-end">Tổng</th>
+                <th class="text-end">@sum.ToString("N0") đ</th>
+            </tr>
+        </tfoot>
+    </table>
+</div>

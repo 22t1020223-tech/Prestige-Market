@@ -1,0 +1,48 @@
+@model List<OrderDetailViewInfo>
+@{
+    ViewData["Title"] = "Đặt hàng";
+    decimal total = Model.Sum(x => x.SalePrice * x.Quantity);
+}
+
+<h1 class="h3 mb-4">Xác nhận đặt hàng</h1>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="table-responsive border rounded mb-3">
+            <table class="table mb-0">
+                <thead class="table-light"><tr><th>Mặt hàng</th><th class="text-end">SL</th><th class="text-end">Thành tiền</th></tr></thead>
+                <tbody>
+                    @foreach (var line in Model)
+                    {
+                        <tr>
+                            <td>@line.ProductName</td>
+                            <td class="text-end">@line.Quantity</td>
+                            <td class="text-end">@((line.SalePrice * line.Quantity).ToString("N0"))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="fw-semibold">Tổng: <span class="text-primary">@total.ToString("N0") đ</span></p>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h6 card-title">Giao hàng</h2>
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="checkoutToken" value="@ViewBag.CheckoutToken" />
+                    <div class="mb-3">
+                        <label class="form-label">Tỉnh/thành (tuỳ chọn)</label>
+                        <input type="text" name="deliveryProvince" class="form-control" placeholder="Ví dụ: TP.HCM" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Địa chỉ giao hàng</label>
+                        <textarea name="deliveryAddress" class="form-control" rows="3" required placeholder="Số nhà, đường, phường..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Hoàn tất đặt hàng</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

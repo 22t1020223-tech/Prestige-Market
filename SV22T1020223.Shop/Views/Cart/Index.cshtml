@@ -1,0 +1,71 @@
+@model List<OrderDetailViewInfo>
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    decimal total = Model.Sum(x => x.SalePrice * x.Quantity);
+}
+
+<h1 class="h3 mb-4">Giỏ hàng</h1>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Giỏ hàng trống. <a asp-controller="Product" asp-action="Search">Tiếp tục mua sắm</a></p>
+}
+else
+{
+    <div class="table-responsive border rounded">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mặt hàng</th>
+                    <th class="text-end">Đơn giá</th>
+                    <th class="text-center" style="width:10rem">SL</th>
+                    <th class="text-end">Thành tiền</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model)
+                {
+                    <tr>
+                        <td>@line.ProductName</td>
+                        <td class="text-end">@line.SalePrice.ToString("N0")</td>
+                        <td>
+                            <form asp-controller="Cart" asp-action="Update" method="post" class="d-flex gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@line.ProductID" />
+                                <input type="number" name="quantity" value="@line.Quantity" min="1" class="form-control form-control-sm" style="width:5rem" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Cập nhật</button>
+                            </form>
+                        </td>
+                        <td class="text-end">@((line.SalePrice * line.Quantity).ToString("N0"))</td>
+                        <td>
+                            <form asp-controller="Cart" asp-action="Remove" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@line.ProductID" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2">
+        <p class="mb-0 fw-semibold">Tổng cộng: <span class="text-primary">@total.ToString("N0") đ</span></p>
+        <div class="d-flex gap-2">
+            <form asp-controller="Cart" asp-action="Clear" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa toàn bộ giỏ hàng?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger">Xóa toàn bộ</button>
+            </form>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="btn btn-primary" asp-controller="Order" asp-action="Create">Đặt hàng</a>
+            }
+            else
+            {
+                <a class="btn btn-primary" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Create", "Order")">Đăng nhập để đặt hàng</a>
+            }
+        </div>
+    </div>
+}

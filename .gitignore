@@ -1,0 +1,26 @@
+## Build results
+[Bb]in/
+[Oo]bj/
+
+## User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Visual Studio
+.vs/
+
+## Rider
+.idea/
+
+## Logs
+*.log
+
+## NuGet
+packages/
+*.nupkg
+
+## OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,114 @@
+@model PagedResult<Product>
+@{
+    ViewData["Title"] = "Mặt hàng";
+    var input = ViewBag.SearchInput as ProductSearchInput ?? new ProductSearchInput();
+    var categories = ViewBag.Categories as PagedResult<Category>;
+}
+
+<h1 class="h3 mb-4">Tìm kiếm mặt hàng</h1>
+
+<form method="get" asp-action="Search" class="row g-3 mb-4 p-3 border rounded bg-white shadow-sm">
+    <div class="col-md-3">
+        <label class="form-label">Loại hàng</label>
+        <select name="CategoryID" class="form-select">
+            <option value="0">— Tất cả —</option>
+            @if (categories?.DataItems != null)
+            {
+                foreach (var c in categories.DataItems)
+                {
+                    if (input.CategoryID == c.CategoryID)
+                    {
+                        <option value="@c.CategoryID" selected="selected">@c.CategoryName</option>
+                    }
+                    else
+                    {
+                        <option value="@c.CategoryID">@c.CategoryName</option>
+                    }
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Tên hàng</label>
+        <input type="text" name="SearchValue" value="@input.SearchValue" class="form-control" placeholder="Tên mặt hàng" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Giá từ</label>
+        <input type="number" step="0.01" name="MinPrice" value="@(input.MinPrice > 0 ? input.MinPrice.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control" placeholder="0" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Đến</label>
+        <input type="number" step="0.01" name="MaxPrice" value="@(input.MaxPrice > 0 ? input.MaxPrice.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control" placeholder="0" />
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <input type="hidden" name="PageSize" value="@Model.PageSize" />
+        <button type="submit" class="btn btn-primary w-100">Tìm</button>
+    </div>
+</form>
+
+<p class="text-muted small">Tìm thấy <strong>@Model.RowCount</strong> mặt hàng.</p>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+    @foreach (var item in Model.DataItems)
+    {
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="ratio ratio-4x3 bg-light">
+                    @if (!string.IsNullOrEmpty(item.Photo))
+                    {
+                        <img src="~/images/products/@item.Photo" alt="" class="w-100 h-100" style="object-fit:cover" onerror="this.parentElement.classList.add('d-flex','align-items-center','justify-content-center'); this.remove();" />
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center justify-content-center text-muted small">Chưa có ảnh</div>
+                    }
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <h2 class="h6 card-title">@item.ProductName</h2>
+                    <p class="small text-muted mb-2">@item.Unit · @(item.IsSelling ? "Đang bán" : "Ngừng bán")</p>
+                    <p class="fw-semibold text-primary mb-3">@item.Price.ToString("N0") đ</p>
+                    <div class="mt-auto d-flex gap-2">
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="Detail" asp-route-id="@item.ProductID">Chi tiết</a>
+                        @if (item.IsSelling)
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@item.ProductID" />
+                                <input type="hidden" name="quantity" value="1" />
+                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                <button type="submit" class="btn btn-primary btn-sm">Thêm giỏ</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.PageCount > 1)
+{
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center flex-wrap">
+            @foreach (var p in Model.GetDisplayPages())
+            {
+                if (p.IsCurrent)
+                {
+                    <li class="page-item active"><span class="page-link">@p.Page</span></li>
+                }
+                else if (p.IsEllipsis)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                else
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-action="Search" asp-route-Page="@p.Page" asp-route-PageSize="@Model.PageSize"
+                           asp-route-SearchValue="@input.SearchValue" asp-route-CategoryID="@input.CategoryID"
+                           asp-route-MinPrice="@input.MinPrice" asp-route-MaxPrice="@input.MaxPrice">@p.Page</a>
+                    </li>
+                }
+            }
+        </ul>
+    </nav>
+}

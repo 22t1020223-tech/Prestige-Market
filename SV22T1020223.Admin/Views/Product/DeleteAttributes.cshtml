@@ -1,0 +1,29 @@
+﻿@model ProductAttribute
+<div class="container-fluid mt-3">
+    <div class="card border-danger">
+        <div class="card-header bg-danger text-white">
+            <h3 class="card-title">Xác nhận xóa thuộc tính</h3>
+        </div>
+        <div class="card-body">
+            <p class="text-danger fw-bold">Bạn có chắc chắn muốn xóa thuộc tính này?</p>
+            <table class="table table-bordered">
+                <tr>
+                    <th width="30%">Tên thuộc tính</th>
+                    <td>@Model.AttributeName</td>
+                </tr>
+                <tr>
+                    <th>Giá trị</th>
+                    <td>@Model.AttributeValue</td>
+                </tr>
+            </table>
+            <form method="post" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="AttributeID" />
+                <input type="hidden" asp-for="ProductID" />
+                <button class="btn btn-danger">Xóa</button>
+                <a href="~/Product/Edit/@Model.ProductID#attributes"
+                   class="btn btn-secondary">Bỏ qua</a>
+            </form>
+        </div>
+    </div>
+</div>
